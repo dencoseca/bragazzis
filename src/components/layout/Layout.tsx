@@ -7,7 +7,6 @@ import { SiteNavigation } from "@/components/layout/SiteNavigation";
 import { PageMeta } from "@/components/PageMeta";
 import { getCanonicalUrl } from "@/constants/routes";
 import { themeNames, type ThemeName } from "@/constants/themes";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 
 interface LayoutProps {
     children: ReactNode;
@@ -28,8 +27,6 @@ export function Layout({
     const backgroundContentRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
     const resolvedScrollToTopBehavior = prefersReducedMotion ? "auto" : scrollToTopBehavior;
-
-    useSmoothScroll(!prefersReducedMotion, location.key);
 
     const canonicalUrl = getCanonicalUrl(location.pathname);
 

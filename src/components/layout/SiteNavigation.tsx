@@ -1,4 +1,4 @@
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { Menu } from "@/components/layout/Menu";
 import type { ThemeName } from "@/constants/themes";
 import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 
 const mobileMenuId = "mobile-menu";
 
@@ -22,6 +23,10 @@ export function SiteNavigation({ backgroundContentRef, theme, menuTheme }: SiteN
     const logoLinkRef = useRef<HTMLAnchorElement>(null);
     const returnFocusTo = useRef<HTMLElement | null>(null);
     const [menuIsOpen, setMenuIsOpen] = useState(false);
+
+    // Overflow locks native scrolling, but Lenis can still move the page during the menu animation.
+    const prefersReducedMotion = useReducedMotion();
+    useSmoothScroll(!prefersReducedMotion && !menuIsOpen, location.key);
 
     function closeMenu(focusTarget: HTMLElement | null = menuButtonRef.current) {
         returnFocusTo.current = focusTarget;
