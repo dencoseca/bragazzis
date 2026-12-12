@@ -8,7 +8,9 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { SiteNavigation } from "@/components/layout/SiteNavigation";
 import { themeNames } from "@/constants/themes";
+import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 
+vi.mock("@/hooks/useSmoothScroll", () => ({ useSmoothScroll: vi.fn() }));
 vi.mock("@/hooks/useMediaQuery", () => ({ useIsMobile: () => true }));
 
 interface MotionElementProps extends HTMLAttributes<HTMLElement> {
@@ -20,6 +22,7 @@ interface MotionElementProps extends HTMLAttributes<HTMLElement> {
 }
 
 vi.mock("motion/react", () => ({
+    useReducedMotion: () => false,
     useIsPresent: () => true,
     AnimatePresence({ children }: { children: ReactNode }) {
         return children;
@@ -126,6 +129,7 @@ describe("SiteNavigation", () => {
         expect(within(dialog).getByRole("navigation").id).toBe("mobile-menu");
         expect(within(dialog).getByRole("button", { name: "Close menu" })).toBe(menuButton);
         expect(firstMenuLink.getAttribute("aria-current")).toBe("page");
+        expect(useSmoothScroll).toHaveBeenLastCalledWith(false, expect.any(String));
         expect(dialog.getAttribute("aria-modal")).toBe("true");
         expect(menuButton.getAttribute("aria-expanded")).toBe("true");
         expect(backgroundContent?.inert).toBe(true);
@@ -154,6 +158,7 @@ describe("SiteNavigation", () => {
         await user.keyboard("{Escape}");
 
         expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).toBeNull();
+        expect(useSmoothScroll).toHaveBeenLastCalledWith(true, expect.any(String));
         expect(menuButton.getAttribute("aria-expanded")).toBe("false");
         expect(backgroundContent?.inert).toBe(false);
         expect(backgroundContent?.getAttribute("aria-hidden")).toBe("false");

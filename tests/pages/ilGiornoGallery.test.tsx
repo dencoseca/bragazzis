@@ -112,6 +112,18 @@ test("loads ahead to the furthest intersecting image, keeps eligibility on rever
     expect(observer.disconnect).toHaveBeenCalledOnce();
 });
 
+test("skips distant images on a footer jump and fills the gap when scrolling back", () => {
+    const observer = installObserver();
+    const { container } = render(<IlGiornoGallery />);
+    const pictures = container.querySelectorAll("picture");
+
+    observer.notify([{ target: pictures[7], isIntersecting: true }]);
+    expect(eligibleIndices(container)).toEqual([0, 1, 6, 7]);
+
+    observer.notify([{ target: pictures[3], isIntersecting: true }]);
+    expect(eligibleIndices(container)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+});
+
 test("loads every image when IntersectionObserver is unavailable", () => {
     vi.stubGlobal("IntersectionObserver", undefined);
     Reflect.deleteProperty(window, "IntersectionObserver");

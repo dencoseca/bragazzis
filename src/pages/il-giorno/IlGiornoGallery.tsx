@@ -21,10 +21,6 @@ const galleryPlacementWidths: Record<GalleryImagePlacement, { desktop: number; m
     "narrow-right": { desktop: 34, mobile: 50 },
 };
 
-function getGalleryLoadIndex(index: number) {
-    return Math.min(galleryImages.length - 1, index + GALLERY_IMAGE_LOAD_AHEAD_COUNT);
-}
-
 function getGalleryImageSizes(placement: GalleryImagePlacement) {
     const { desktop, mobile } = galleryPlacementWidths[placement];
 
@@ -36,7 +32,7 @@ interface GalleryFigureProps {
     shouldLoad: boolean;
 }
 
-// Advancing the load-ahead boundary only changes the newly eligible figures.
+// Only newly eligible figures need to re-render.
 const GalleryFigure = memo(function GalleryFigure({ index, shouldLoad }: GalleryFigureProps) {
     const revealRef = useReveal<HTMLElement>();
     const image = galleryImages[index];
@@ -67,35 +63,40 @@ const GalleryFigure = memo(function GalleryFigure({ index, shouldLoad }: Gallery
 
 export function IlGiornoGallery() {
     const galleryRef = useRef<HTMLDivElement>(null);
-    const [loadedThroughIndex, setLoadedThroughIndex] = useState(
-        Math.min(galleryImages.length - 1, INITIAL_EAGER_GALLERY_IMAGE_COUNT - 1),
+    const [eligible, setEligible] = useState(() =>
+        galleryImages.map((_, index) => index < INITIAL_EAGER_GALLERY_IMAGE_COUNT),
     );
 
     useEffect(() => {
         if (!("IntersectionObserver" in window)) {
-            setLoadedThroughIndex(galleryImages.length - 1);
+            setEligible(galleryImages.map(() => true));
             return;
         }
 
         const observer = new IntersectionObserver(
             (entries, observer) => {
-                let nextIndex = -1;
-
+                const indices: number[] = [];
                 for (const entry of entries) {
-                    if (!entry.isIntersecting) {
-                        continue;
-                    }
-
-                    const imageIndex = Number((entry.target as HTMLElement).dataset.galleryIndex);
-
-                    nextIndex = Math.max(nextIndex, getGalleryLoadIndex(imageIndex));
-                    // Eligibility only advances, so this target never needs to load again.
+                    if (!entry.isIntersecting) continue;
+                    indices.push(Number((entry.target as HTMLElement).dataset.galleryIndex));
                     observer.unobserve(entry.target);
                 }
 
-                if (nextIndex >= 0) {
-                    setLoadedThroughIndex((currentIndex) => Math.max(currentIndex, nextIndex));
-                }
+                if (!indices.length) return;
+
+                // A jump to Visit can skip most of the gallery. Keep one image behind
+                // each intersection ready for reverse scrolling, plus the usual lookahead.
+                setEligible((current) => {
+                    const next = current.slice();
+                    for (const index of indices) {
+                        next.fill(
+                            true,
+                            Math.max(0, index - 1),
+                            index + GALLERY_IMAGE_LOAD_AHEAD_COUNT + 1,
+                        );
+                    }
+                    return next;
+                });
             },
             {
                 rootMargin: GALLERY_IMAGE_PRELOAD_ROOT_MARGIN,
@@ -115,11 +116,7 @@ export function IlGiornoGallery() {
                 Aperto
             </p>
             {galleryImages.map((image, index) => (
-                <GalleryFigure
-                    key={image.filename}
-                    index={index}
-                    shouldLoad={index <= loadedThroughIndex}
-                />
+                <GalleryFigure key={image.filename} index={index} shouldLoad={eligible[index]} />
             ))}
             <p className="ilgiorno__caption ilgiorno__caption--chiuso" lang="it">
                 Chiuso
